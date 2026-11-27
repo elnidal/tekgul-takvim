@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tekgül Takvim</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&display=swap">
+<style>
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0}
+[hidden]{display:none!important}
+
+/* Layout: wall calendar on the left, "yaklaşanlar" + add form as a side column; stacks on phones */
+:root{
+  --bg:#f7f5f6; --surface:#ffffff; --sunk:#efeaec; --line:#e2dadd;
+  --fg:#231c20; --muted:#74666c; --accent:#c22f5c; --accent-fg:#ffffff; --accent-soft:#fbe4eb;
+  --t-dogum:#c22f5c; --t-yil:#7b4fc4; --t-onemli:#c27a12; --t-etkinlik:#1f7f8c;
+  --display:"Bricolage Grotesque",ui-rounded,system-ui,sans-serif;
+  --body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#17131a; --surface:#211b22; --sunk:#1b161c; --line:#352c35;
+  --fg:#f3ecf0; --muted:#a8999f; --accent:#f06b93; --accent-fg:#1a0c12; --accent-soft:#3a1c27;
+  --t-dogum:#f06b93; --t-yil:#ad8af0; --t-onemli:#e8a849; --t-etkinlik:#4cc0cf; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#17131a; --surface:#211b22; --sunk:#1b161c; --line:#352c35;
+  --fg:#f3ecf0; --muted:#a8999f; --accent:#f06b93; --accent-fg:#1a0c12; --accent-soft:#3a1c27;
+  --t-dogum:#f06b93; --t-yil:#ad8af0; --t-onemli:#e8a849; --t-etkinlik:#4cc0cf; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.45}
+.wrap{max-width:1180px;margin:0 auto;padding-block:20px 48px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;margin-bottom:18px}
+.brand h1{font-family:var(--display);font-weight:700;font-size:clamp(1.7rem,4vw,2.4rem);letter-spacing:-.02em;margin:0;line-height:1}
+.brand h1 span{color:var(--accent)}
+.brand p{margin:6px 0 0;color:var(--muted);max-width:52ch;text-wrap:balance}
+.status{font-size:.85rem;color:var(--muted);display:flex;align-items:center;gap:8px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.status.live .dot{background:#2f9e5a}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+.cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.cal-head h2{font-family:var(--display);font-weight:700;font-size:1.35rem;margin:0;letter-spacing:-.01em}
+.nav{display:flex;gap:6px}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-weight:500}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.btn.primary:disabled{opacity:.55;cursor:default}
+.btn.icon{width:36px;padding:6px 0;text-align:center}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.dow,.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.dow div{padding:8px 8px 6px;font-size:.72rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.grid{border-top:1px solid var(--line)}
+.cell{min-height:104px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px;display:flex;flex-direction:column;gap:3px;
+  background:none;border-top:0;border-left:0;text-align:left;min-width:0}
+.cell:nth-child(7n){border-right:0}
+.cell.out{background:var(--sunk);color:var(--muted)}
+.cell.sel{box-shadow:inset 0 0 0 2px var(--accent)}
+.num{font-size:.85rem;font-weight:600;font-variant-numeric:tabular-nums;width:24px;height:24px;display:grid;place-items:center;border-radius:50%}
+.cell.today .num{background:var(--accent);color:var(--accent-fg)}
+.chip{display:block;font-size:.74rem;line-height:1.25;padding:2px 6px;border-radius:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--fg);border-left:3px solid var(--c)}
+.more{font-size:.72rem;color:var(--muted);padding-left:4px}
+.dots{display:none;gap:3px;flex-wrap:wrap}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--c)}
+@media (max-width:620px){
+  .cell{min-height:58px;padding:4px;align-items:center}
+  .chip,.more{display:none}.dots{display:flex}
+}
+.side{display:flex;flex-direction:column;gap:20px}
+.side section{padding:16px}
+.side h3{font-family:var(--display);font-weight:700;font-size:1.05rem;margin:0 0 10px}
+.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.item{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line)}
+.item:last-child{border-bottom:0}
+.when{text-align:center;line-height:1.05;font-variant-numeric:tabular-nums}
+.when b{display:block;font-family:var(--display);font-size:1.2rem}
+.when small{font-size:.68rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.what{min-width:0}
+.what .t{font-weight:600;overflow-wrap:anywhere}
+.what .m{font-size:.8rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.tag{display:inline-flex;align-items:center;gap:5px}
+.tag::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c)}
+.rel{font-size:.78rem;font-weight:600;color:var(--accent);white-space:nowrap}
+.del{background:none;border:0;color:var(--muted);font-size:.78rem;padding:4px 6px;border-radius:6px}
+.del:hover{color:var(--accent);background:var(--accent-soft)}
+.del.confirm{color:var(--accent-fg);background:var(--accent)}
+.empty{color:var(--muted);font-size:.9rem;margin:0}
+form{display:flex;flex-direction:column;gap:10px}
+label{font-size:.8rem;font-weight:600;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+input,select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.check{flex-direction:row;align-items:center;gap:8px;color:var(--fg);font-weight:500}
+.check input{width:auto}
+.note{font-size:.8rem;color:var(--muted);margin:0}
+.err{color:var(--accent)}
+.edit{background:none;border:0;color:var(--muted);font-size:.78rem;padding:4px 6px;border-radius:6px}
+.edit:hover{color:var(--fg);background:var(--sunk)}
+.btn-row{display:flex;gap:8px}.btn-row .btn{flex:1}
+/* today banner */
+.banner{position:relative;overflow:hidden;margin-bottom:20px;border-radius:var(--r);background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);padding:18px 20px}
+.banner canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.banner .eyebrow{font-size:.75rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.banner-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin-top:8px;position:relative}
+.cele h2{font-family:var(--display);font-weight:700;font-size:clamp(1.3rem,3vw,1.8rem);letter-spacing:-.015em;margin:0;text-wrap:balance;overflow-wrap:anywhere}
+.cele .m{color:var(--muted);font-size:.88rem;margin-top:2px}
+/* wishes */
+.wishes{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.wish{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:.88rem;display:flex;gap:8px;align-items:flex-start}
+.wish .txt{flex:1;min-width:0;overflow-wrap:anywhere}
+.wish .txt b{font-weight:600;margin-right:4px}
+.item .wish{background:var(--sunk)}
+.wish-form{display:flex;gap:6px;flex-direction:row}
+.wish-form input{padding:6px 10px}
+.wish-form .btn{white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.8rem;color:var(--muted);padding:10px 16px}
+@media (prefers-reduced-motion:no-preference){.cell,.btn{transition:border-color .15s,background .15s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1>Tekgül <span>Takvim</span></h1>
+      <p>Herkes önemli günlerini ekler, herkes görür.</p>
+    </div>
+    <div class="status" id="status"><span class="dot"></span><span id="statusText">Bağlanıyor…</span></div>
+  </header>
+
+  <section class="banner" id="todayBanner" hidden>
+    <canvas id="confetti" aria-hidden="true"></canvas>
+    <div class="eyebrow" id="bannerEyebrow">Bugün</div>
+    <div class="banner-items" id="bannerItems"></div>
+  </section>
+
+  <div class="layout">
+    <div class="panel">
+      <div class="cal-head">
+        <h2 id="monthTitle">Ay</h2>
+        <div class="nav">
+          <button class="btn icon" id="prev" aria-label="Önceki ay">‹</button>
+          <button class="btn" id="todayBtn">Bugün</button>
+          <button class="btn icon" id="next" aria-label="Sonraki ay">›</button>
+        </div>
+      </div>
+      <div class="dow"><div>Pzt</div><div>Sal</div><div>Çar</div><div>Per</div><div>Cum</div><div>Cmt</div><div>Paz</div></div>
+      <div class="grid" id="grid"></div>
+      <div class="legend" id="legend"></div>
+    </div>
+
+    <aside class="side">
+      <section class="panel" id="daySection" hidden>
+        <h3 id="dayTitle">Gün</h3>
+        <ul class="list" id="dayList"></ul>
+      </section>
+
+      <section class="panel">
+        <h3>Yaklaşanlar</h3>
+        <ul class="list" id="upcoming"></ul>
+      </section>
+
+      <section class="panel">
+        <h3 id="formTitle">Gün ekle</h3>
+        <form id="addForm" autocomplete="off">
+          <label>Adın
+            <input id="fName" required maxlength="40" placeholder="Takvimde böyle görünürsün" autocomplete="given-name">
+          </label>
+          <label>Ne?
+            <input id="fTitle" required maxlength="80" placeholder="Örn. Ayşe'nin doğum günü">
+          </label>
+          <div class="row">
+            <label>Tarih
+              <input id="fDate" type="date" required>
+            </label>
+            <label>Tür
+              <select id="fType"></select>
+            </label>
+          </div>
+          <label class="check"><input id="fYearly" type="checkbox" checked> Her yıl tekrarla</label>
+          <div class="btn-row">
+            <button class="btn primary" id="fSubmit" type="submit">Ekle</button>
+            <button class="btn" id="fCancel" type="button" hidden>Vazgeç</button>
+          </div>
+          <p class="note" id="formNote">Eklediğin günleri sadece sen silebilirsin.</p>
+        </form>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, doc, onSnapshot, addDoc, updateDoc, deleteDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {"apiKey": "AIzaSyArQ4ChQFPWj3I8rZxxVMtxQ7YMCJgo7Ns", "authDomain": "tekgul-takvim.firebaseapp.com", "projectId": "tekgul-takvim", "storageBucket": "tekgul-takvim.firebasestorage.app", "messagingSenderId": "603501966276", "appId": "1:603501966276:web:7cdbc3d625bf71b864aa91"};
+
+const TYPES = {
+  dogum:    {label:"Doğum günü", color:"var(--t-dogum)", yearly:true},
+  yil:      {label:"Yıl dönümü", color:"var(--t-yil)", yearly:true},
+  onemli:   {label:"Önemli gün", color:"var(--t-onemli)", yearly:true},
+  etkinlik: {label:"Etkinlik",   color:"var(--t-etkinlik)", yearly:false},
+};
+const AYLAR = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+const $ = id => document.getElementById(id);
+const el = (tag, props, kids) => {
+  const n = document.createElement(tag);
+  if (props) for (const k in props) {
+    if (k === "text") n.textContent = props[k];
+    else if (k === "style") n.setAttribute("style", props[k]);
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), props[k]);
+    else n.setAttribute(k, props[k]);
+  }
+  (kids||[]).forEach(c => c && n.appendChild(c));
+  return n;
+};
+const store = {
+  get(k){ try { return localStorage.getItem(k) || ""; } catch(e){ return ""; } },
+  set(k,v){ try { localStorage.setItem(k,v); } catch(e){} },
+};
+
+const state = {
+  items: [], wishes: [], me: null, isAdmin: false, ready: false,
+  editing: null, drafts: {}, busy: false, confettiDone: false,
+  view: new Date(), selected: null,
+};
+state.view.setDate(1);
+
+// ---------- dates ----------
+const pad = n => String(n).padStart(2,"0");
+const ymd = d => d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const parse = s => { const [y,m,d] = s.split("-").map(Number); return {y,m,d}; };
+const isLeap = y => (y%4===0 && y%100!==0) || y%400===0;
+function occursOn(item, date){
+  const p = parse(item.date);
+  const y = date.getFullYear(), m = date.getMonth()+1, d = date.getDate();
+  if (!item.yearly) return p.y===y && p.m===m && p.d===d;
+  if (p.m===2 && p.d===29 && !isLeap(y)) return m===2 && d===28;
+  return p.m===m && p.d===d;
+}
+const itemsOn = date => state.items.filter(it => occursOn(it, date));
+function ageText(it, date){
+  if (!it.yearly || (it.type!=="dogum" && it.type!=="yil")) return "";
+  const n = date.getFullYear() - parse(it.date).y;
+  if (n <= 0) return "";
+  return it.type==="dogum" ? n+". yaş" : n+". yıl";
+}
+const relText = days => days===0 ? "Bugün" : days===1 ? "Yarın" : days+" gün sonra";
+const startOfToday = () => { const t = new Date(); t.setHours(0,0,0,0); return t; };
+const who = x => x.owner===state.me ? "Sen" : (x.name || "Biri");
+const canWrite = () => state.ready && !!state.me;
+
+// ---------- calendar ----------
+function renderGrid(){
+  const v = state.view, grid = $("grid");
+  $("monthTitle").textContent = AYLAR[v.getMonth()]+" "+v.getFullYear();
+  grid.textContent = "";
+  const first = new Date(v.getFullYear(), v.getMonth(), 1);
+  const offset = (first.getDay()+6)%7;
+  const start = new Date(first); start.setDate(1-offset);
+  const today = ymd(new Date());
+  const weeks = Math.ceil((offset + new Date(v.getFullYear(), v.getMonth()+1, 0).getDate())/7);
+  for (let i=0;i<weeks*7;i++){
+    const d = new Date(start); d.setDate(start.getDate()+i);
+    const key = ymd(d), list = itemsOn(d);
+    const cls = ["cell"];
+    if (d.getMonth()!==v.getMonth()) cls.push("out");
+    if (key===today) cls.push("today");
+    if (key===state.selected) cls.push("sel");
+    const cell = el("button",{class:cls.join(" "),type:"button",
+      "aria-label": d.getDate()+" "+AYLAR[d.getMonth()]+(list.length? ", "+list.length+" kayıt":""),
+      onclick:()=>selectDay(key)});
+    cell.appendChild(el("span",{class:"num",text:String(d.getDate())}));
+    list.slice(0,3).forEach(it => cell.appendChild(el("span",{class:"chip",style:"--c:"+TYPES[it.type].color,text:it.title,title:it.title})));
+    if (list.length>3) cell.appendChild(el("span",{class:"more",text:"+"+(list.length-3)+" daha"}));
+    if (list.length){
+      const dots = el("span",{class:"dots"});
+      list.slice(0,4).forEach(it => dots.appendChild(el("i",{style:"--c:"+TYPES[it.type].color})));
+      cell.appendChild(dots);
+    }
+    grid.appendChild(cell);
+  }
+}
+
+// ---------- wishes ----------
+function wishBlock(it, date, pfx){
+  const year = date.getFullYear(), dk = it.id+"@"+year;
+  const box = el("div",{class:"wishes"});
+  state.wishes.filter(w => w.itemId===it.id && w.year===year).sort((a,b)=>a.at-b.at).forEach(w => {
+    const row = el("div",{class:"wish"},[
+      el("div",{class:"txt"},[el("b",{text:who(w)}), document.createTextNode(w.text)]),
+    ]);
+    if (w.owner===state.me || state.isAdmin) row.appendChild(confirmButton("Sil", () => deleteDoc(doc(db,"wishes",w.id)).catch(()=>{})));
+    box.appendChild(row);
+  });
+  if (canWrite()){
+    const input = el("input",{id:"w-"+(pfx||"d")+"-"+dk.replace(/[^a-zA-Z0-9_-]/g,"_"),maxlength:"300",
+      placeholder: it.type==="dogum" ? "İyi ki doğdun yaz…" : "Bir mesaj yaz…","aria-label":"Mesaj"});
+    input.value = state.drafts[dk] || "";
+    input.addEventListener("input", () => { state.drafts[dk] = input.value; });
+    const form = el("form",{class:"wish-form"},[input, el("button",{class:"btn",type:"submit",text:"Gönder"})]);
+    form.addEventListener("submit", async e => {
+      e.preventDefault();
+      const text = input.value.trim(); if (!text) return;
+      const name = myName();
+      if (!name){ askName(); return; }
+      try {
+        await addDoc(collection(db,"wishes"), {itemId:it.id, year, text, name, owner:state.me, at:Date.now()});
+        state.drafts[dk] = ""; input.value = "";
+      } catch(err){ input.placeholder = "Gönderilemedi, tekrar dene"; }
+    });
+    box.appendChild(form);
+  }
+  return box;
+}
+
+// ---------- today banner ----------
+function renderBanner(){
+  const t0 = startOfToday(), list = itemsOn(t0), sec = $("todayBanner");
+  if (!list.length){ sec.hidden = true; return; }
+  sec.hidden = false;
+  $("bannerEyebrow").textContent = "Bugün · "+t0.getDate()+" "+AYLAR[t0.getMonth()];
+  const box = $("bannerItems"); box.textContent = "";
+  list.forEach(it => {
+    const age = ageText(it, t0);
+    const head = it.type==="dogum" && !/doğum/i.test(it.title) ? it.title+" · İyi ki doğdun!" : it.title;
+    box.appendChild(el("div",{class:"cele"},[
+      el("h2",{text:head}),
+      el("div",{class:"m",text:[TYPES[it.type].label, age, who(it)+" ekledi"].filter(Boolean).join(" · ")}),
+      wishBlock(it, t0, "b"),
+    ]));
+  });
+  if (!state.confettiDone && list.some(it => it.type==="dogum" || it.type==="yil")){ state.confettiDone = true; confetti(); }
+}
+function confetti(){
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const c = $("confetti"), ctx = c.getContext("2d"); if (!ctx) return;
+  const w = c.width = c.offsetWidth, h = c.height = c.offsetHeight;
+  const cs = getComputedStyle(document.documentElement);
+  const cols = ["--t-dogum","--t-yil","--t-onemli","--t-etkinlik"].map(v => cs.getPropertyValue(v).trim());
+  const ps = Array.from({length:90}, () => ({x:Math.random()*w, y:-Math.random()*h*.6, vx:(Math.random()-.5)*1.6,
+    vy:1.5+Math.random()*2.5, r:Math.random()*6.28, vr:(Math.random()-.5)*.25, s:4+Math.random()*5, c:cols[Math.floor(Math.random()*4)]}));
+  const t0 = performance.now();
+  (function frame(t){
+    ctx.clearRect(0,0,w,h);
+    const fade = Math.max(0, 1-(t-t0)/3200);
+    ps.forEach(p => { p.x+=p.vx; p.y+=p.vy; p.r+=p.vr; ctx.save(); ctx.globalAlpha=fade; ctx.translate(p.x,p.y); ctx.rotate(p.r);
+      ctx.fillStyle=p.c; ctx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2); ctx.restore(); });
+    if (fade>0) requestAnimationFrame(frame); else ctx.clearRect(0,0,w,h);
+  })(t0);
+}
+
+// ---------- lists ----------
+function itemRow(it, date, rel, withWishes){
+  const meta = el("div",{class:"m"},[
+    el("span",{class:"tag",style:"--c:"+TYPES[it.type].color,text:TYPES[it.type].label}),
+    el("span",{text:"· "+who(it)}),
+  ]);
+  const age = ageText(it, date);
+  if (age) meta.appendChild(el("span",{text:"· "+age}));
+  const right = el("div",{style:"display:flex;flex-direction:column;align-items:flex-end;gap:2px"});
+  if (rel!=null) right.appendChild(el("span",{class:"rel",text:relText(rel)}));
+  const acts = el("div",{style:"display:flex;gap:2px"});
+  if (it.owner===state.me) acts.appendChild(el("button",{class:"edit",type:"button",text:"Düzenle",onclick:()=>startEdit(it)}));
+  if (it.owner===state.me || state.isAdmin) acts.appendChild(confirmButton("Sil", () => deleteDoc(doc(db,"items",it.id)).catch(()=>{})));
+  if (acts.childNodes.length) right.appendChild(acts);
+  return el("li",{class:"item"},[
+    el("div",{class:"when"},[el("b",{text:String(date.getDate())}),el("small",{text:AYLAR[date.getMonth()].slice(0,3)})]),
+    el("div",{class:"what"},[el("div",{class:"t",text:it.title}),meta]),
+    right,
+    withWishes ? wishBlock(it, date) : null,
+  ]);
+}
+function confirmButton(label, onConfirm){
+  let armed = false, timer;
+  const b = el("button",{class:"del",type:"button",text:label,onclick:()=>{
+    if (!armed){ armed=true; b.classList.add("confirm"); b.textContent="Emin misin?";
+      timer=setTimeout(()=>{armed=false;b.classList.remove("confirm");b.textContent=label;},3000); return; }
+    clearTimeout(timer); onConfirm();
+  }});
+  return b;
+}
+function renderUpcoming(){
+  const ul = $("upcoming"); ul.textContent="";
+  const t0 = startOfToday(), rows = [];
+  for (let i=0;i<60;i++){
+    const d = new Date(t0); d.setDate(t0.getDate()+i);
+    itemsOn(d).forEach(it => rows.push({it,d,i}));
+  }
+  if (!rows.length){
+    ul.appendChild(el("li",{},[el("p",{class:"empty",text: state.items.length
+      ? "Önümüzdeki 60 günde kayıtlı bir gün yok."
+      : "Henüz kimse gün eklemedi. İlk doğum gününü formdan ekle; burada geri sayımla görünecek."})]));
+    return;
+  }
+  rows.slice(0,8).forEach(r => ul.appendChild(itemRow(r.it, r.d, r.i)));
+}
+function renderDay(){
+  const sec = $("daySection");
+  if (!state.selected){ sec.hidden = true; return; }
+  sec.hidden = false;
+  const p = parse(state.selected), d = new Date(p.y, p.m-1, p.d);
+  $("dayTitle").textContent = p.d+" "+AYLAR[p.m-1]+" "+p.y;
+  const ul = $("dayList"); ul.textContent="";
+  const list = itemsOn(d);
+  if (!list.length) ul.appendChild(el("li",{},[el("p",{class:"empty",text:"Bu günde kayıt yok. Formdaki tarih bu güne ayarlandı."})]));
+  list.forEach(it => ul.appendChild(itemRow(it, d, null, true)));
+}
+function renderLegend(){
+  const lg = $("legend"); lg.textContent="";
+  Object.values(TYPES).forEach(t => lg.appendChild(el("span",{class:"tag",style:"--c:"+t.color,text:t.label})));
+}
+function render(){
+  const a = document.activeElement, focusId = a && a.tagName==="INPUT" && a.id.startsWith("w-") ? a.id : null;
+  renderBanner(); renderGrid(); renderUpcoming(); renderDay();
+  if (focusId){ const n = document.getElementById(focusId); if (n){ n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }
+}
+function selectDay(key){
+  state.selected = state.selected===key ? null : key;
+  if (state.selected) $("fDate").value = state.selected;
+  renderGrid(); renderDay();
+}
+function setStatus(text, live){
+  $("statusText").textContent = text;
+  $("status").classList.toggle("live", !!live);
+}
+function note(text, isErr){ const n = $("formNote"); n.textContent = text; n.classList.toggle("err", !!isErr); }
+function setFormEnabled(on){ ["fName","fTitle","fDate","fType","fYearly","fSubmit"].forEach(id => $(id).disabled = !on); }
+
+// ---------- name ----------
+function myName(){ return $("fName").value.trim().slice(0,40); }
+function askName(){ $("addForm").scrollIntoView({behavior:"smooth",block:"center"}); $("fName").focus({preventScroll:true}); note("Önce adını yaz.", true); }
+$("fName").value = store.get("tk-name");
+$("fName").addEventListener("change", () => store.set("tk-name", myName()));
+
+// ---------- edit / add ----------
+function startEdit(it){
+  state.editing = it.id;
+  $("fTitle").value = it.title; $("fDate").value = it.date; $("fType").value = it.type; $("fYearly").checked = it.yearly;
+  $("formTitle").textContent = "Günü düzenle"; $("fSubmit").textContent = "Kaydet"; $("fCancel").hidden = false;
+  note("Değişiklikleri kaydet ya da vazgeç.");
+  $("addForm").scrollIntoView({behavior:"smooth", block:"center"});
+  $("fTitle").focus({preventScroll:true});
+}
+function resetForm(){
+  state.editing = null; $("fTitle").value = "";
+  $("formTitle").textContent = "Gün ekle"; $("fSubmit").textContent = "Ekle"; $("fCancel").hidden = true;
+}
+$("fCancel").addEventListener("click", () => { resetForm(); note("Eklediğin günleri sadece sen düzenleyip silebilirsin."); });
+
+$("addForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (!canWrite() || state.busy) return;
+  const name = myName(), title = $("fTitle").value.trim(), date = $("fDate").value;
+  if (!name){ askName(); return; }
+  if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+  store.set("tk-name", name);
+  const data = {title, date, type:$("fType").value, yearly:$("fYearly").checked, name, owner:state.me};
+  state.busy = true; $("fSubmit").disabled = true;
+  try {
+    if (state.editing) await updateDoc(doc(db,"items",state.editing), data);
+    else await addDoc(collection(db,"items"), {...data, createdAt:Date.now()});
+    const wasEdit = !!state.editing; resetForm();
+    note(wasEdit ? "Kaydedildi." : "Eklendi. Bağlantıyı açan herkes görebilir.");
+    const p = parse(date);
+    if (!data.yearly && (p.y!==state.view.getFullYear() || p.m-1!==state.view.getMonth())){ state.view = new Date(p.y, p.m-1, 1); renderGrid(); }
+  } catch(err){
+    note("Kaydedilemedi. İnternet bağlantını kontrol edip tekrar dene.", true);
+  } finally { state.busy = false; $("fSubmit").disabled = false; }
+});
+
+// ---------- setup ----------
+for (const k in TYPES) $("fType").appendChild(el("option",{value:k,text:TYPES[k].label}));
+$("fType").addEventListener("change", () => { $("fYearly").checked = TYPES[$("fType").value].yearly; });
+$("fDate").value = ymd(new Date());
+$("prev").onclick = () => { state.view.setMonth(state.view.getMonth()-1); renderGrid(); };
+$("next").onclick = () => { state.view.setMonth(state.view.getMonth()+1); renderGrid(); };
+$("todayBtn").onclick = () => { const t=new Date(); state.view=new Date(t.getFullYear(),t.getMonth(),1); renderGrid(); };
+renderLegend(); render(); setFormEnabled(false); note("Takvime bağlanılıyor…");
+
+// ---------- firebase ----------
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+const clean = (d, id) => ({id, ...d});
+
+const slow = setTimeout(() => setStatus("Yavaş bağlantı…"), 10000);
+onSnapshot(collection(db,"items"), snap => {
+  clearTimeout(slow);
+  state.items = snap.docs.map(s => clean(s.data(), s.id)).filter(it =>
+    typeof it.title==="string" && typeof it.date==="string" && /^\d{4}-\d{2}-\d{2}$/.test(it.date) && TYPES[it.type]);
+  const people = new Set(state.items.map(it => it.owner)).size;
+  setStatus(people ? people+" kişi gün ekledi · canlı" : "Canlı", true);
+  render();
+}, () => setStatus("Bağlantı koptu"));
+onSnapshot(collection(db,"wishes"), snap => {
+  state.wishes = snap.docs.map(s => clean(s.data(), s.id)).filter(w => typeof w.text==="string" && typeof w.itemId==="string");
+  render();
+}, () => {});
+
+onAuthStateChanged(auth, async u => {
+  if (!u) return;
+  state.me = u.uid; state.ready = true;
+  setFormEnabled(true); note("Eklediğin günleri sadece sen düzenleyip silebilirsin.");
+  try { state.isAdmin = (await getDoc(doc(db,"admins",u.uid))).exists(); } catch(e){}
+  render();
+});
+signInAnonymously(auth).catch(() => note("Şu an gün eklenemiyor. Sayfayı yenileyip tekrar dene.", true));
+</script>
+</body>
+</html>

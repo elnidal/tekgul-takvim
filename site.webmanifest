@@ -1,0 +1,29 @@
+{
+  "name": "Tekgül Takvim",
+  "short_name": "Tekgül Takvim",
+  "lang": "tr",
+  "start_url": "./",
+  "display": "browser",
+  "background_color": "#c22f5e",
+  "theme_color": "#c22f5e",
+  "icons": [
+    {
+      "src": "simge-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "simge-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "simge-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
